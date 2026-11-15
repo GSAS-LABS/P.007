@@ -7,16 +7,17 @@ from app.routes import health, stocks
 app = FastAPI(
     title="P.007 Stock API",
     description="Local stock data API for the P.007 stock ticker display.",
-    version="V.1.0.0",
+    version="1.0.0",
 )
 
 
 @app.exception_handler(RequestValidationError)
-async def validation_exception_handler(request: Request, exc: RequestValidationError):
+async def validation_exception_handler(_: Request, exc: RequestValidationError):
     """Normalizes validation errors to a single `{"detail": "message"}`.
 
     Keeps every error response in the same shape so the firmware can always
-    read the message from `detail` as a plain string.
+    read the message from `detail` as a plain string. The request is unused
+    but required by the FastAPI exception-handler signature.
     """
     messages = [error.get("msg", "invalid value") for error in exc.errors()]
     return JSONResponse(status_code=422, content={"detail": "; ".join(messages)})

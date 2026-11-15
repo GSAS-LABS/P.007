@@ -1,7 +1,7 @@
 """Application configuration.
 
 Values are read from environment variables (see `.env.example`). `BRAPI_TOKEN`
-is required and fails fast on startup when missing or empty.
+and `BRAPI_URL` are required and fail fast on startup when missing or empty.
 """
 
 import os
@@ -16,9 +16,6 @@ def _required(name: str) -> str:
 
 
 # --- brapi.dev ---
-BRAPI_URL = os.getenv(
-    "BRAPI_URL",
-    "https://brapi.dev/api",
-)
+BRAPI_URL = _required("BRAPI_URL")
 
 BRAPI_TOKEN = _required("BRAPI_TOKEN")
