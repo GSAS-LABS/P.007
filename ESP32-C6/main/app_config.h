@@ -2,10 +2,10 @@
  * @file app_config.h
  * @brief Application-level constants for P.007.
  *
- * Fixed device identity (hardware model and firmware version), the display
- * pin mapping and machine-specific settings (stock symbol, API URL, refresh
- * interval). Secrets and machine-specific values are generated at build time
- * from `.env` (see `.env.example`) into `main/secrets.h`.
+ * Fixed device identity, the stock ticker list, refresh settings and the
+ * display pin mapping. Secrets and machine-specific values (Wi-Fi credentials,
+ * API URL) are generated at build time from `.env` (see `.env.example`) into
+ * `main/secrets.h`.
  */
 
 #pragma once
@@ -44,15 +44,31 @@
 #define APP_API_BASE_URL "http://192.168.1.100:8000"
 #endif
 
-#ifndef APP_UPDATE_INTERVAL_MIN
+/* ---------------------------------------------------------------------------
+ * Fixed application settings (edit here — not secret, not from `.env`).
+ * --------------------------------------------------------------------------- */
+
+/* Server refresh interval (minutes). */
 #define APP_UPDATE_INTERVAL_MIN 5
-#endif
+
+/* Stock tickers to display, comma-separated (no spaces), in display order. */
+#define APP_STOCK_SYMBOLS "PETR4,VALE3,ITUB4,MGLU3"
+
+/* Days of price history to request and plot (1..30, the API limit). */
+#define APP_HISTORY_DAYS 7
+
+/* Hard cap on the number of tickers the firmware can hold (>= the number of
+ * symbols in APP_STOCK_SYMBOLS). */
+#define APP_STOCK_MAX 8
+
+/* HTTP request timeout (ms) for the stock fetch. */
+#define APP_HTTP_TIMEOUT_MS 10000
 
 /* Wi-Fi connection parameters (consumed by the `wifi` component). */
 #define APP_WIFI_TIMEOUT_MS 15000
 #define APP_WIFI_RETRIES    2
 
-/* Delay between connection retries (ms). */
+/* Delay between retries (ms): Wi-Fi reconnect and first server fetch. */
 #define APP_RETRY_DELAY_MS 30000
 
 /* Display (1.5" OLED 128x128, SH1107, SPI) — XIAO ESP32C6 mapping.

@@ -13,7 +13,6 @@ When `.env` is missing, `main/secrets.h` is removed and the fallbacks in
     APP_WIFI_SSID=YOUR_WIFI_SSID
     APP_WIFI_PASSWORD=YOUR_WIFI_PASSWORD
     APP_API_BASE_URL=http://192.168.1.100:8000
-    APP_UPDATE_INTERVAL_MIN=5
 """
 
 import os
@@ -25,11 +24,6 @@ STRING_KEYS = (
     "APP_WIFI_SSID",
     "APP_WIFI_PASSWORD",
     "APP_API_BASE_URL",
-)
-
-# Keys emitted as unquoted (numeric) literals.
-INT_KEYS = (
-    "APP_UPDATE_INTERVAL_MIN",
 )
 
 PROJECT_DIR = env.subst("$PROJECT_DIR")
@@ -77,9 +71,6 @@ def render_header(values):
     for key in STRING_KEYS:
         if key in values:
             lines.append('#define %s "%s"' % (key, c_escape(values[key])))
-    for key in INT_KEYS:
-        if key in values:
-            lines.append("#define %s %s" % (key, values[key]))
     return "\n".join(lines) + "\n"
 
 

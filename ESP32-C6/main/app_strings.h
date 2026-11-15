@@ -14,3 +14,4 @@
 /* Status screens (brand logo + centered message). */
 #define STR_WIFI_CONNECTING "Connecting to Wi-Fi"
 #define STR_WIFI_ERROR      "Error connecting to Wi-Fi"
+#define STR_SERVER_ERROR    "Could not connect to server"
