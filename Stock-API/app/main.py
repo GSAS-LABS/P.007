@@ -1,13 +1,27 @@
+from contextlib import asynccontextmanager
+
+import httpx
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from app.routes import health, stocks
 
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    app.state.client = httpx.Client(timeout=10.0)
+    try:
+        yield
+    finally:
+        app.state.client.close()
+
+
 app = FastAPI(
     title="P.007 Stock API",
     description="Local stock data API for the P.007 stock ticker display.",
     version="1.0.0",
+    lifespan=lifespan,
 )
 
 

@@ -50,23 +50,12 @@ _HISTORY_RANGE = "3mo"
 _HISTORY_INTERVAL = "1d"
 
 
-_client: httpx.Client | None = None
-
-
-def _get_client() -> httpx.Client:
-    """Returns a shared ``httpx.Client`` for connection pooling across calls."""
-    global _client
-    if _client is None:
-        _client = httpx.Client(timeout=10.0)
-    return _client
-
-
 def _headers() -> dict[str, str]:
     """Builds the brapi.dev authorization headers."""
     return {"Authorization": f"Bearer {BRAPI_TOKEN}"}
 
 
-def _get_json(path: str, params: dict) -> dict:
+def _get_json(path: str, params: dict, client: httpx.Client) -> dict:
     """GETs `{BRAPI_URL}{path}` and returns the decoded JSON.
 
     Maps upstream failures to domain exceptions with a stable message: network/
@@ -75,9 +64,7 @@ def _get_json(path: str, params: dict) -> dict:
     all) raises `NoDataError`.
     """
     try:
-        response = _get_client().get(
-            f"{BRAPI_URL}{path}", params=params, headers=_headers()
-        )
+        response = client.get(f"{BRAPI_URL}{path}", params=params, headers=_headers())
     except httpx.HTTPError as exc:
         logger.warning("brapi %s %s failed: %s", path, params, exc)
         raise UpstreamError("Failed to fetch stock data") from exc
@@ -146,9 +133,9 @@ def format_pct(value: float | None) -> str:
     return f"{sign}{abs(value):.2f}".replace(".", ",") + "%"
 
 
-def fetch_quote(symbols: list[str]) -> dict[str, dict]:
+def fetch_quote(symbols: list[str], client: httpx.Client) -> dict[str, dict]:
     """Returns `{ticker: quote data}` from brapi.dev."""
-    data = _get_json(_QUOTE_PATH, {"symbols": ",".join(symbols)})
+    data = _get_json(_QUOTE_PATH, {"symbols": ",".join(symbols)}, client)
     quote = {}
     for item in data.get("results", []):
         ticker = item.get("requestedSymbol") or item.get("symbol")
@@ -156,7 +143,9 @@ def fetch_quote(symbols: list[str]) -> dict[str, dict]:
     return quote
 
 
-def fetch_history(symbols: list[str], days: int) -> dict[str, list[int]]:
+def fetch_history(
+    symbols: list[str], days: int, client: httpx.Client
+) -> dict[str, list[int]]:
     """Returns `{ticker: [scaled closes, oldest first]}` for the last `days`."""
     data = _get_json(
         _HISTORICAL_PATH,
@@ -166,6 +155,7 @@ def fetch_history(symbols: list[str], days: int) -> dict[str, list[int]]:
             "interval": _HISTORY_INTERVAL,
             "sortOrder": "asc",
         },
+        client,
     )
     history = {}
     for item in data.get("results", []):

@@ -9,9 +9,12 @@ when every requested ticker is missing does the endpoint return 404.
 """
 
 import logging
+from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Query
+import httpx
+from fastapi import APIRouter, Depends, HTTPException, Query
 
+from app.dependencies import get_client
 from app.schemas.stocks import StockResponse
 from app.services import brapi
 
@@ -39,10 +42,13 @@ router = APIRouter(
     },
 )
 def get_stocks(
-    symbols: str = Query(
-        ..., description="Comma-separated tickers, e.g. 'PETR4,VALE3,ITUB4'."
-    ),
-    days: int = Query(30, ge=1, le=30, description="Days of price history (1..30)."),
+    symbols: Annotated[
+        str, Query(description="Comma-separated tickers, e.g. 'PETR4,VALE3,ITUB4'.")
+    ],
+    client: Annotated[httpx.Client, Depends(get_client)],
+    days: Annotated[
+        int, Query(ge=1, le=30, description="Days of price history (1..30).")
+    ] = 30,
 ):
     try:
         parsed = brapi.parse_symbols(symbols)
@@ -50,8 +56,8 @@ def get_stocks(
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
     try:
-        quote = brapi.fetch_quote(parsed)
-        history = brapi.fetch_history(parsed, days)
+        quote = brapi.fetch_quote(parsed, client)
+        history = brapi.fetch_history(parsed, days, client)
     except brapi.NoDataError as exc:
         names = ", ".join(f'"{symbol}"' for symbol in parsed)
         raise HTTPException(
