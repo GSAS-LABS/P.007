@@ -40,6 +40,9 @@ _TICKER_RE = re.compile(r"^(?=.*[A-Z])[A-Z0-9]{4,8}$")
 # watchlist size and keeps the upstream URL small).
 MAX_SYMBOLS = 10
 
+# Ticker cap for the free-plan route, which fetches one ticker per request.
+FREE_MAX_SYMBOLS = 5
+
 # brapi.dev V2 endpoints (paths relative to BRAPI_URL).
 _QUOTE_PATH = "/v2/stocks/quote"
 _HISTORICAL_PATH = "/v2/stocks/historical"
@@ -92,12 +95,12 @@ def _get_json(path: str, params: dict, client: httpx.Client) -> dict:
         raise UpstreamError("Failed to fetch stock data") from exc
 
 
-def parse_symbols(raw: str) -> list[str]:
+def parse_symbols(raw: str, max_symbols: int = MAX_SYMBOLS) -> list[str]:
     """Parses a comma-separated ticker list, validating each entry.
 
     Strips whitespace, uppercases and drops duplicates. Raises
     `InvalidTickerError` with a clear message when the list is empty, exceeds
-    `MAX_SYMBOLS`, or any ticker is invalid.
+    `max_symbols`, or any ticker is invalid.
     """
     if not raw.strip():
         raise InvalidTickerError('"symbols" must not be empty')
@@ -112,8 +115,8 @@ def parse_symbols(raw: str) -> list[str]:
         if ticker not in symbols:
             symbols.append(ticker)
 
-    if len(symbols) > MAX_SYMBOLS:
-        raise InvalidTickerError(f'"symbols" accepts at most {MAX_SYMBOLS} tickers')
+    if len(symbols) > max_symbols:
+        raise InvalidTickerError(f'"symbols" accepts at most {max_symbols} tickers')
 
     return symbols
 

@@ -13,6 +13,7 @@ When `.env` is missing, `main/secrets.h` is removed and the fallbacks in
     APP_WIFI_SSID=YOUR_WIFI_SSID
     APP_WIFI_PASSWORD=YOUR_WIFI_PASSWORD
     APP_API_BASE_URL=http://192.168.1.100:8000
+    APP_API_STOCKS_PATH=/stocks/free
 """
 
 import os
@@ -24,6 +25,7 @@ STRING_KEYS = (
     "APP_WIFI_SSID",
     "APP_WIFI_PASSWORD",
     "APP_API_BASE_URL",
+    "APP_API_STOCKS_PATH",
 )
 
 PROJECT_DIR = env.subst("$PROJECT_DIR")

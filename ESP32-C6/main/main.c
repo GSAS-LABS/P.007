@@ -179,10 +179,11 @@ static void stocks_init_views(void) {
 }
 
 /** Builds the GET URL, e.g.
- *  "http://192.168.1.100:8000/stocks?symbols=PETR4,VALE3,ITUB4&range=7". */
+ *  "http://192.168.1.100:8000/stocks/free?symbols=PETR4,VALE3,ITUB4&days=7". */
 static void stocks_build_url(char *buf, size_t len) {
-    snprintf(buf, len, "%s/stocks?symbols=%s&range=%u",
-             APP_API_BASE_URL, APP_STOCK_SYMBOLS, (unsigned)APP_HISTORY_DAYS);
+    snprintf(buf, len, "%s%s?symbols=%s&days=%u",
+             APP_API_BASE_URL, APP_API_STOCKS_PATH, APP_STOCK_SYMBOLS,
+             (unsigned)APP_HISTORY_DAYS);
 }
 
 /** Copies a JSON string field into `dst`. Returns true only when the field is

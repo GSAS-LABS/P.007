@@ -44,6 +44,10 @@
 #define APP_API_BASE_URL "http://192.168.1.100:8000"
 #endif
 
+#ifndef APP_API_STOCKS_PATH
+#define APP_API_STOCKS_PATH "/stocks/free"
+#endif
+
 /* ---------------------------------------------------------------------------
  * Fixed application settings (edit here — not secret, not from `.env`).
  * --------------------------------------------------------------------------- */
