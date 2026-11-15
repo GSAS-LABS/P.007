@@ -28,6 +28,10 @@
 #define WIFI_SSID_MAX_LEN     32
 #define WIFI_PASSWORD_MAX_LEN 63
 
+/* Signal-bars hysteresis (dBm): the level only changes once the RSSI has moved
+ * this far past a threshold, so a hovering signal doesn't make the bars flap. */
+#define WIFI_RSSI_HYSTERESIS_DBM 3
+
 /* -------------------------------------------------------------------------
  * Internal state (private)
  * ------------------------------------------------------------------------- */
@@ -265,24 +269,45 @@ int wifi_get_rssi(void) {
     return ap_info.rssi;
 }
 
+/* RSSI (dBm) at or above which each bar level is granted. Index 1..4 map to
+ * 1..4 bars; level 0 is anything weaker than the index-1 threshold. */
+static const int s_bar_threshold[5] = { 0, -80, -70, -60, -50 };
+
+/* Last adopted level (-1 = no valid reading yet). */
+static int s_prev_bars = -1;
+
 int wifi_rssi_to_bars(int rssi) {
-    /* 0 is the "no signal" sentinel returned by wifi_get_rssi(). */
+    /* 0 is the "no signal" sentinel returned by wifi_get_rssi(): reset so the
+     * next valid reading is adopted directly (no hysteresis to latch onto). */
     if (rssi == 0) {
+        s_prev_bars = -1;
         return 0;
     }
+
+    int raw;
     if (rssi >= -50) {
-        return 4;
+        raw = 4;
+    } else if (rssi >= -60) {
+        raw = 3;
+    } else if (rssi >= -70) {
+        raw = 2;
+    } else if (rssi >= -80) {
+        raw = 1;
+    } else {
+        raw = 0;
     }
-    if (rssi >= -60) {
-        return 3;
+
+    if (s_prev_bars < 0) {
+        s_prev_bars = raw; /* first reading: adopt directly */
+    } else if (raw > s_prev_bars &&
+               rssi >= s_bar_threshold[raw] + WIFI_RSSI_HYSTERESIS_DBM) {
+        s_prev_bars = raw; /* improved past the threshold by the margin */
+    } else if (raw < s_prev_bars &&
+               rssi < s_bar_threshold[s_prev_bars] - WIFI_RSSI_HYSTERESIS_DBM) {
+        s_prev_bars = raw; /* degraded past the threshold by the margin */
     }
-    if (rssi >= -70) {
-        return 2;
-    }
-    if (rssi >= -80) {
-        return 1;
-    }
-    return 0;
+
+    return s_prev_bars;
 }
 
 esp_err_t wifi_get_ip_str(char *buf, size_t len) {

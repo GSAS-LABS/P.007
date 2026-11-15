@@ -47,6 +47,9 @@ static const char *TAG = "MAIN";
 #define REFRESH_MS     ((uint32_t)APP_UPDATE_INTERVAL_MIN * 60u * 1000u)
 #define FETCH_RETRY_MS APP_RETRY_DELAY_MS
 
+/* How often the Wi-Fi signal bars are re-read and redrawn (ms). */
+#define WIFI_REFRESH_MS 1500
+
 /* Maximum string lengths (excluding the NUL terminator) for the owned stock
  * buffers. These are lengths, not counts: APP_STOCK_MAX (app_config.h) is the
  * number of tickers and sizes the arrays instead. */
@@ -93,6 +96,10 @@ static SemaphoreHandle_t s_fetch_done = NULL;
 static bool              s_fetch_in_flight = false;
 static bool              s_discard_result = false;
 static TickType_t        s_next_fetch_at = 0;
+
+/* When the Wi-Fi signal bars were last refreshed (polled at 1 Hz, not every
+ * loop tick, to avoid hammering the Wi-Fi driver and the SPI bus). */
+static TickType_t s_last_wifi_refresh = 0;
 
 /* Current screen (see screen_t). */
 static screen_t s_screen = SCREEN_BOOT;
@@ -457,7 +464,10 @@ void app_main(void) {
         }
 
         /* 5. Keep the signal bars in sync with the radio. */
-        refresh_wifi_status();
+        if (now - s_last_wifi_refresh >= pdMS_TO_TICKS(WIFI_REFRESH_MS)) {
+            s_last_wifi_refresh = now;
+            refresh_wifi_status();
+        }
 
         vTaskDelay(pdMS_TO_TICKS(10));
     }

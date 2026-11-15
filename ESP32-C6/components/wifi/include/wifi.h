@@ -135,6 +135,11 @@ int wifi_get_rssi(void);
 /**
  * @brief Converts an RSSI value into a signal-strength level of 0..4 bars.
  *
+ * The level is smoothed with a small hysteresis so that a signal hovering near
+ * a threshold does not make the bars flap: it only changes once the RSSI has
+ * moved a few dBm past the relevant threshold. When there is no signal the
+ * state is reset, so the next reading is adopted immediately.
+ *
  * @param rssi RSSI in dBm, as returned by wifi_get_rssi() (`0` = no signal).
  * @return Number of bars (0 = disconnected, 4 = excellent).
  */
