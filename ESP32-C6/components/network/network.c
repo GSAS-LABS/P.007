@@ -20,6 +20,11 @@
 /* Transport buffer size used by the internal esp_http_client. */
 #define NETWORK_HTTP_BUFFER_SIZE 512
 
+/* Hard cap on the accumulated response body. The stock payload is tiny (a few
+ * hundred bytes); this bound keeps a malformed or hostile response from
+ * exhausting the heap on the device. */
+#define NETWORK_HTTP_MAX_BODY 16384
+
 /* Stack size for the short-lived task that runs an async HTTP GET. TLS via
  * the certificate bundle needs a few KB; 8 KB is the size used by the
  * ESP-IDF HTTPS example. */
@@ -47,6 +52,9 @@ static esp_err_t http_event_handler(esp_http_client_event_t *evt) {
 
     if (evt->event_id == HTTP_EVENT_ON_DATA && evt->data_len > 0) {
         size_t needed = buf->len + evt->data_len + 1;
+        if (needed > NETWORK_HTTP_MAX_BODY) {
+            return ESP_ERR_NO_MEM; /* abort the transfer */
+        }
         if (needed > buf->cap) {
             size_t new_cap = (buf->cap == 0) ? 256 : buf->cap;
             while (new_cap < needed) {

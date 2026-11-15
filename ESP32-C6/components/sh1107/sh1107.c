@@ -341,6 +341,10 @@ int sh1107_text_width(const char *str, int scale) {
     return (int)strlen(str) * (SH1107_FONT_CHAR_W + 1) * scale - scale;
 }
 
+int sh1107_text_bold_width(const char *str, int scale) {
+    return sh1107_text_width(str, scale) + (int)strlen(str) * scale;
+}
+
 void sh1107_text(int x, int y, const char *str, bool on, int scale) {
     draw_text(x, y, str, on, scale, false);
 }

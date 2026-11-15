@@ -58,9 +58,30 @@ def parse_env(path):
     return values
 
 
+_C_ESCAPES = {
+    "\\": "\\\\",
+    '"': '\\"',
+    "\n": "\\n",
+    "\r": "\\r",
+    "\t": "\\t",
+}
+
+
 def c_escape(value):
     """Escapes a Python string for use inside a C double-quoted literal."""
-    return value.replace("\\", "\\\\").replace('"', '\\"')
+    return "".join(_C_ESCAPES.get(ch, ch) for ch in value)
+
+
+def normalize_values(values):
+    """Normalizes the parsed values before rendering.
+
+    Strips trailing slashes from the API base URL so it joins cleanly with the
+    endpoint path (avoiding a double slash like ``http://host//stocks/free``).
+    """
+    base = values.get("APP_API_BASE_URL")
+    if base is not None:
+        values["APP_API_BASE_URL"] = base.rstrip("/")
+    return values
 
 
 def render_header(values):
@@ -94,7 +115,7 @@ def write_if_changed(path, content):
     return True
 
 
-values = parse_env(ENV_FILE)
+values = normalize_values(parse_env(ENV_FILE))
 
 if values:
     if write_if_changed(HEADER_PATH, render_header(values)):

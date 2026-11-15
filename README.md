@@ -301,6 +301,12 @@ request).
 ]
 ```
 
+> `price_history` is an array of integers in **cents** (e.g. `3456` = `34,56`),
+> ordered **oldest → newest**. The firmware plots the values **left → right**,
+> so the oldest day sits at the left of the sparkline and the newest at the
+> right. No fractional precision is lost: the values are already scaled to
+> cents.
+
 ### GET /stocks/free
 
 Same response shape as `/stocks`, but fetches each ticker in its own brapi.dev

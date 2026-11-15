@@ -317,6 +317,15 @@ static int wrap_text(const char *str, char lines[][STATUS_MAX_LINE_LEN],
             word_len = STATUS_MAX_LINE_LEN - 1;
         }
 
+        /* Truncate a word wider than a full line by *pixels* (the buffer cap
+         * above is a buffer bound, not a width bound). */
+        char word[STATUS_MAX_LINE_LEN];
+        memcpy(word, word_start, word_len);
+        word[word_len] = '\0';
+        while (word_len > 1 && sh1107_text_width(word, 1) > STATUS_MAX_W) {
+            word[--word_len] = '\0';
+        }
+
         /* Keep the candidate inside the line buffer. */
         size_t sep = (line_len > 0) ? 1 : 0;
         if (line_len + sep + word_len >= STATUS_MAX_LINE_LEN) {
@@ -331,7 +340,7 @@ static int wrap_text(const char *str, char lines[][STATUS_MAX_LINE_LEN],
         if (sep) {
             candidate[line_len] = ' ';
         }
-        memcpy(candidate + line_len + sep, word_start, word_len);
+        memcpy(candidate + line_len + sep, word, word_len);
         size_t candidate_len = line_len + sep + word_len;
         candidate[candidate_len] = '\0';
 
@@ -340,7 +349,7 @@ static int wrap_text(const char *str, char lines[][STATUS_MAX_LINE_LEN],
             line_len = candidate_len;
         } else {
             strlcpy(lines[nlines++], line, STATUS_MAX_LINE_LEN);
-            memcpy(line, word_start, word_len);
+            memcpy(line, word, word_len);
             line[word_len] = '\0';
             line_len = word_len;
         }

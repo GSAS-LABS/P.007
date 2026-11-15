@@ -283,6 +283,12 @@ static void stocks_apply_pending(void) {
         s_stocks[i].last_update_ok = true;
     }
     s_stock_count = s_pending_count;
+    /* The list can shrink between refreshes (e.g. a ticker disappears from the
+     * API response). Re-clamp the active index so the next render never passes
+     * an out-of-range index to display_render_stock(). */
+    if (s_active >= s_stock_count) {
+        s_active = 0;
+    }
 }
 
 /** Marks every live stock as stale (the last refresh failed). */
@@ -457,8 +463,10 @@ void app_main(void) {
             s_next_fetch_at = xTaskGetTickCount();
         }
 
-        /* 4. Fire a fetch when due and no request is in flight. */
-        if (!s_fetch_in_flight && now >= s_next_fetch_at) {
+        /* 4. Fire a fetch when due and no request is in flight. The signed
+         * cast makes the deadline check safe across the FreeRTOS tick
+         * wraparound (valid while the deadline stays within 2^31 ticks). */
+        if (!s_fetch_in_flight && (int32_t)(now - s_next_fetch_at) >= 0) {
             if (stocks_request_async() != ESP_OK) {
                 s_next_fetch_at = now + pdMS_TO_TICKS(FETCH_RETRY_MS);
             }

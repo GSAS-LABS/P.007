@@ -149,6 +149,14 @@ void sh1107_fill_circle(int cx, int cy, int r, bool on);
 int sh1107_text_width(const char *str, int scale);
 
 /**
+ * @brief Returns the rendered width (in pixels) of a string drawn in "bold".
+ *
+ * Bold glyphs spill one extra `scale` pixel per character, so a bold string is
+ * `strlen * scale` pixels wider than the same string drawn normally.
+ */
+int sh1107_text_bold_width(const char *str, int scale);
+
+/**
  * @brief Draws a string with its top-left corner at (x, y).
  */
 void sh1107_text(int x, int y, const char *str, bool on, int scale);
