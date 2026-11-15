@@ -6,7 +6,13 @@
 # You can also edit these via: pio run -t menuconfig
 # ---------------------------------------------------------------------
 
-# --- Radio: not used by this project --------------------------------
+# --- Network / HTTPS -------------------------------------------------
+CONFIG_ESP_WIFI_ENABLED=y
+CONFIG_ESP_HTTP_CLIENT_ENABLE_HTTPS=y
+CONFIG_MBEDTLS_CERTIFICATE_BUNDLE=y
+CONFIG_MBEDTLS_CERTIFICATE_BUNDLE_DEFAULT_FULL=y
+
+# --- Radio: Wi-Fi STA only -------------------------------------------
 # BLE (NimBLE) and 802.15.4 (Thread/Zigbee) are unused, so they are
 # disabled explicitly to reclaim flash/RAM and drop SW coexistence.
 CONFIG_BT_ENABLED=n
@@ -15,6 +21,12 @@ CONFIG_IEEE802154_ENABLED=n
 # --- Firmware size / debug -------------------------------------------
 CONFIG_COMPILER_OPTIMIZATION_SIZE=y
 CONFIG_LOG_DEFAULT_LEVEL_INFO=y
+
+# --- IPv4 only (saves flash/RAM) -------------------------------------
+CONFIG_LWIP_IPV6=n
+
+# --- No AP mode for now (re-enable when adding provisioning) ---------
+CONFIG_ESP_WIFI_SOFTAP_SUPPORT=n
 
 # --- Flash size (Seeed XIAO ESP32-C6 has 4MB) ------------------------
 CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y

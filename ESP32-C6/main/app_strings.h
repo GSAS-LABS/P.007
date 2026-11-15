@@ -10,3 +10,7 @@
 
 /* Boot screen. */
 #define STR_BOOT_STARTING "Starting..."
+
+/* Status screens (brand logo + centered message). */
+#define STR_WIFI_CONNECTING "Connecting to Wi-Fi"
+#define STR_WIFI_ERROR      "Error connecting to Wi-Fi"

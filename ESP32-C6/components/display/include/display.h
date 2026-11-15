@@ -3,12 +3,13 @@
  * @brief Public API of the application display layer (P.007).
  *
  * Thin UI layer on top of the reusable `sh1107` driver. It knows nothing about
- * SPI or the panel: it only composes screens (boot + stock ticker) by calling
- * the sh1107_* drawing primitives and pushing the framebuffer.
+ * SPI or the panel: it only composes screens (boot, status and stock ticker)
+ * by calling the sh1107_* drawing primitives and pushing the framebuffer.
  *
  * Consumers only need to:
  *   - call display_init() once with the pin mapping,
- *   - call display_render_boot() / display_render_stock() to update the screen,
+ *   - call display_render_boot() / display_render_status() /
+ *     display_render_stock() to update the screen,
  *   - call display_clear() to blank it.
  */
 
@@ -72,6 +73,16 @@ esp_err_t display_clear(void);
 esp_err_t display_render_boot(uint32_t hold_ms, const char *name,
                               const char *model, const char *version,
                               const char *hint);
+
+/**
+ * @brief Renders a status screen: the brand logo (same position as the boot
+ *        screen) plus a centered message that wraps across multiple lines when
+ *        it does not fit on a single line.
+ *
+ * @param message Message to show (e.g. "Connecting to Wi-Fi"). May be NULL to
+ *                render only the logo.
+ */
+esp_err_t display_render_status(const char *message);
 
 /**
  * @brief Renders the stock ticker screen with the given data.

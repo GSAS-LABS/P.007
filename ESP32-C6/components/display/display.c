@@ -2,12 +2,13 @@
  * @file display.c
  * @brief Implementation of the application display layer (P.007).
  *
- * Composes two screens — the boot screen and the stock ticker screen — on top
- * of the reusable SH1107 driver. All drawing is done with the sh1107_*
- * primitives; this file has no knowledge of SPI or the panel itself.
+ * Composes three screens — boot, status and the stock ticker — on top of the
+ * reusable SH1107 driver. All drawing is done with the sh1107_* primitives;
+ * this file has no knowledge of SPI or the panel itself.
  */
 
 #include <stdio.h>
+#include <string.h>
 
 #include "esp_check.h"
 #include "freertos/FreeRTOS.h"
@@ -35,6 +36,19 @@
 #define GRAPH_Y      84
 #define GRAPH_W     120
 #define GRAPH_H      41
+
+/* Brand/status screens (boot + status): the logo is anchored at the top and
+ * the text block below it is vertically centered, so the layout adapts to the
+ * number of lines instead of relying on hard-coded rows. */
+#define LOGO_Y           30                 /* logo top row                  */
+#define LOGO_RENDER_W    (LOGO_W / 2)       /* downsampled logo width (px)  */
+#define LOGO_RENDER_H    ((LOGO_H + 1) / 2) /* downsampled logo height (px) */
+#define TEXT_LINE_H      12                 /* vertical step between lines  */
+
+/* Status screen word-wrap limits. */
+#define STATUS_MAX_W        (SH1107_WIDTH - 8) /* max wrapped line width    */
+#define STATUS_MAX_LINE_LEN 32                 /* max chars per line        */
+#define STATUS_MAX_LINES    3                  /* max wrapped lines         */
 
 /* -------------------------------------------------------------------------
  * Internal state (private)
@@ -244,20 +258,115 @@ static void draw_sparkline(const int *data, uint8_t days) {
 /* -------------------------------------------------------------------------
  * Screens (private)
  * ------------------------------------------------------------------------- */
+/* Draws a stacked, horizontally-centered block of `n` text lines. The block is
+ * vertically centered between the bottom of the logo and the bottom edge of
+ * the screen, so the layout adapts to the number of lines instead of relying
+ * on hard-coded rows. */
+static void draw_text_block(const char **lines, int n) {
+    if (n <= 0) {
+        return;
+    }
+    const int glyph_h = 8; /* 5x7 font at scale 1 (7px + 1px advance) */
+    int block_h = (n - 1) * TEXT_LINE_H + glyph_h;
+    int logo_bottom = LOGO_Y + LOGO_RENDER_H;
+    int y = logo_bottom + (SH1107_HEIGHT - logo_bottom - block_h) / 2;
+
+    for (int i = 0; i < n; i++) {
+        sh1107_text_center(y, lines[i], true, 1);
+        y += TEXT_LINE_H;
+    }
+}
+
 static void draw_boot(const char *name, const char *model, const char *version,
                       const char *hint) {
     char buf[48];
 
     sh1107_clear(false);
+    draw_logo((SH1107_WIDTH - LOGO_RENDER_W) / 2, LOGO_Y);
 
-    /* Brand logo (downsampled to 20x31), centered. */
-    draw_logo((SH1107_WIDTH - LOGO_W / 2) / 2, 30);
-
-    /* Text block, centered (below the logo). */
-    sh1107_text_center(74, name, true, 1);
     snprintf(buf, sizeof(buf), "%s -- %s", model, version);
-    sh1107_text_center(86, buf, true, 1);
-    sh1107_text_center(98, hint, true, 1);
+    const char *lines[3] = {name, buf, hint};
+    draw_text_block(lines, 3);
+}
+
+/* Greedy word-wrap: fills each line with as many words as fit within
+ * STATUS_MAX_W pixels (scale 1). A word that overflows the current line starts
+ * a new one; a word longer than a full line is truncated to fit. Returns the
+ * number of lines produced (at most `max_lines`). */
+static int wrap_text(const char *str, char lines[][STATUS_MAX_LINE_LEN],
+                     int max_lines) {
+    int nlines = 0;
+    char line[STATUS_MAX_LINE_LEN] = {0};
+    size_t line_len = 0;
+    const char *p = str ? str : "";
+
+    while (*p != '\0' && nlines < max_lines) {
+        while (*p == ' ') {
+            p++;
+        }
+        if (*p == '\0') {
+            break;
+        }
+
+        const char *word_start = p;
+        while (*p != '\0' && *p != ' ') {
+            p++;
+        }
+        size_t word_len = (size_t)(p - word_start);
+        if (word_len > STATUS_MAX_LINE_LEN - 1) {
+            word_len = STATUS_MAX_LINE_LEN - 1;
+        }
+
+        /* Keep the candidate inside the line buffer. */
+        size_t sep = (line_len > 0) ? 1 : 0;
+        if (line_len + sep + word_len >= STATUS_MAX_LINE_LEN) {
+            strlcpy(lines[nlines++], line, STATUS_MAX_LINE_LEN);
+            line[0] = '\0';
+            line_len = 0;
+            sep = 0;
+        }
+
+        char candidate[STATUS_MAX_LINE_LEN];
+        memcpy(candidate, line, line_len);
+        if (sep) {
+            candidate[line_len] = ' ';
+        }
+        memcpy(candidate + line_len + sep, word_start, word_len);
+        size_t candidate_len = line_len + sep + word_len;
+        candidate[candidate_len] = '\0';
+
+        if (line_len == 0 || sh1107_text_width(candidate, 1) <= STATUS_MAX_W) {
+            memcpy(line, candidate, candidate_len + 1);
+            line_len = candidate_len;
+        } else {
+            strlcpy(lines[nlines++], line, STATUS_MAX_LINE_LEN);
+            memcpy(line, word_start, word_len);
+            line[word_len] = '\0';
+            line_len = word_len;
+        }
+    }
+
+    if (line_len > 0 && nlines < max_lines) {
+        strlcpy(lines[nlines++], line, STATUS_MAX_LINE_LEN);
+    }
+
+    return nlines;
+}
+
+/* Status screen: brand logo (same position as the boot screen) + a centered,
+ * wrapped message below it. */
+static void draw_status(const char *message) {
+    char lines[STATUS_MAX_LINES][STATUS_MAX_LINE_LEN];
+    const char *ptrs[STATUS_MAX_LINES];
+
+    int n = wrap_text(message, lines, STATUS_MAX_LINES);
+    for (int i = 0; i < n; i++) {
+        ptrs[i] = lines[i];
+    }
+
+    sh1107_clear(false);
+    draw_logo((SH1107_WIDTH - LOGO_RENDER_W) / 2, LOGO_Y);
+    draw_text_block(ptrs, n);
 }
 
 /* Fixed header: status bar + page indicator + divider. Kept static during the
@@ -384,6 +493,14 @@ esp_err_t display_render_boot(uint32_t hold_ms, const char *name,
     draw_boot(name, model, version, hint);
     sh1107_flush();
     vTaskDelay(pdMS_TO_TICKS(hold_ms));
+    return ESP_OK;
+}
+
+esp_err_t display_render_status(const char *message) {
+    ESP_RETURN_ON_FALSE(s_initialized, ESP_ERR_INVALID_STATE, TAG,
+                        "not initialized");
+    draw_status(message);
+    sh1107_flush();
     return ESP_OK;
 }
 

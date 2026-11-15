@@ -48,6 +48,13 @@
 #define APP_UPDATE_INTERVAL_MIN 5
 #endif
 
+/* Wi-Fi connection parameters (consumed by the `wifi` component). */
+#define APP_WIFI_TIMEOUT_MS 15000
+#define APP_WIFI_RETRIES    2
+
+/* Delay between connection retries (ms). */
+#define APP_RETRY_DELAY_MS 30000
+
 /* Display (1.5" OLED 128x128, SH1107, SPI) — XIAO ESP32C6 mapping.
  * OLED VCC->3V3, GND->GND, CLK->D8, DIN->D10, RES->D1, DC->D2, CS->D3. */
 #define DISPLAY_PIN_MOSI 18 /* D10 */
