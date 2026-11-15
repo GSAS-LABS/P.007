@@ -56,8 +56,8 @@ The device works fully automatically after it is flashed and powered:
    the first ticker.
 4. **Auto refresh** — the screen updates every `APP_UPDATE_INTERVAL_MIN`
    minute(s) and reconnects to Wi-Fi if the connection is lost.
-5. **Navigate** — a single click on the button shows the next ticker, a double
-   click the previous one (with a slide animation).
+5. **Navigate** — two buttons switch between tickers: one advances to the next
+   ticker, the other goes back to the previous one (with a slide animation).
 
 The on-screen status messages ("Connecting to Wi-Fi", "Could not connect to
 server", …) are defined in
@@ -82,9 +82,9 @@ flowchart TD
     First -- yes --> Render[Render stock screen]
     Render --> Loop{Idle}
 
-    Loop -- single click --> Next[Slide to next stock]
+    Loop -- next button --> Next[Slide to next stock]
     Next --> Loop
-    Loop -- double click --> Prev[Slide to previous stock]
+    Loop -- previous button --> Prev[Slide to previous stock]
     Prev --> Loop
 
     Loop -- Wi-Fi lost --> Connect
@@ -187,7 +187,8 @@ Non-secret, application-level constants live in
 | `APP_RETRY_DELAY_MS` | Delay between retries (ms). |
 | `DISPLAY_PIN_*` | GPIO mapping for the OLED panel. |
 | `DISPLAY_BOOT_MS` | How long the boot screen stays visible (ms). |
-| `BUTTON_PIN` | GPIO of the navigation button. |
+| `BUTTON_NEXT_PIN` | GPIO of the "next" button. |
+| `BUTTON_PREV_PIN` | GPIO of the "previous" button. |
 
 ## 💬 app_strings.h
 
@@ -342,23 +343,18 @@ line).
 > MISO is not used — the panel is write-only. Pins are configurable in
 > [`ESP32-C6/main/app_config.h`](ESP32-C6/main/app_config.h) (`DISPLAY_PIN_*`).
 
-## 🔘 Button
+## 🔘 Buttons
 
-A single momentary push-button navigates between tickers. It is wired
-active-low between the pin and GND and read with the internal pull-up.
+Two momentary push-buttons navigate between tickers. Each is wired active-low
+between its pin and GND and read with the internal pull-up.
 
 | XIAO ESP32C6 | Button |
 |---|---|
-| D0 (GPIO0) | One terminal |
-| GND | Other terminal |
+| D5 (GPIO23) | Next (advance) — one terminal |
+| D6 (GPIO16) | Previous (go back) — one terminal |
+| GND | Other terminal (shared by both) |
 
-| Gesture | Action |
-|---|---|
-| Single click | Next ticker |
-| Double click | Previous ticker |
-| Long press | Ignored |
-
-> The button pin is configurable via `BUTTON_PIN` in
+> The button pins are configurable via `BUTTON_NEXT_PIN` / `BUTTON_PREV_PIN` in
 > [`ESP32-C6/main/app_config.h`](ESP32-C6/main/app_config.h).
 
 ## 🧾 PCB BOM

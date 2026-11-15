@@ -364,7 +364,7 @@ void app_main(void) {
     ESP_ERROR_CHECK(display_init(&pins));
 
     ESP_LOGI(TAG, "Initializing button...");
-    ESP_ERROR_CHECK(button_init(BUTTON_PIN));
+    ESP_ERROR_CHECK(button_init(BUTTON_NEXT_PIN, BUTTON_PREV_PIN));
 
     ESP_LOGI(TAG, "Rendering boot screen...");
     ESP_ERROR_CHECK(display_render_boot(DISPLAY_BOOT_MS, APP_DEFAULT_NAME,

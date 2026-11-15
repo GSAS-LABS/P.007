@@ -82,7 +82,8 @@
 /* How long the boot screen stays visible (ms). */
 #define DISPLAY_BOOT_MS 3000
 
-/* Action button (next/previous). Momentary push-button wired between the pin
- * and GND, active-low, read with the internal pull-up. D0 (GPIO0) is free;
- * D6 (GPIO16) or D7 (GPIO17) also work. */
-#define BUTTON_PIN 0 /* D0 / GPIO0 */
+/* Action buttons (next / previous). Two momentary push-buttons wired between
+ * the pin and GND, active-low, read with the internal pull-up. NEXT advances
+ * to the next ticker, PREVIOUS goes back to the previous one. */
+#define BUTTON_NEXT_PIN 23 /* D5 / GPIO23 */
+#define BUTTON_PREV_PIN 16 /* D6 / GPIO16 */

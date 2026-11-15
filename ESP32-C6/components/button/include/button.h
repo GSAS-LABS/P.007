@@ -1,19 +1,15 @@
 /**
  * @file button.h
- * @brief Public API of the debounced push-button input (P.007).
+ * @brief Public API of the two-button input (P.007).
  *
- * Watches a single momentary push-button wired between its GPIO and GND
- * (active-low, internal pull-up) and reports two gesture events, both
- * confirmed only when the button is released:
- *   - BUTTON_EVENT_NEXT: a single short click.
- *   - BUTTON_EVENT_PREV: a double click (two short clicks in quick succession).
+ * Watches two momentary push-buttons wired between their GPIO and GND
+ * (active-low, internal pull-up) and reports a click on release:
+ *   - BUTTON_EVENT_NEXT: the "next" button was clicked (advance).
+ *   - BUTTON_EVENT_PREV: the "previous" button was clicked (go back).
  *
- * A long press (held past the long-press threshold) is not a click and is
- * ignored.
- *
- * A dedicated FreeRTOS task samples the pin, debounces it and classifies the
- * gesture; events are delivered through a queue. Consumers poll with
- * button_poll() — non-blocking, so an animation loop can keep running.
+ * A dedicated FreeRTOS task samples both pins, debounces them and delivers
+ * events through a queue. Consumers poll with button_poll() — non-blocking,
+ * so an animation loop can keep running.
  */
 
 #pragma once
@@ -27,25 +23,28 @@
 extern "C" {
 #endif
 
-/** @brief Button gestures delivered to the application. */
+/** @brief Button events delivered to the application. */
 typedef enum {
-    BUTTON_EVENT_NEXT, /**< Single click: advance to the next action. */
-    BUTTON_EVENT_PREV, /**< Double click: go back to the previous action. */
+    BUTTON_EVENT_NEXT, /**< Next button clicked: advance to the next ticker. */
+    BUTTON_EVENT_PREV, /**< Previous button clicked: go back to the previous ticker. */
 } button_event_t;
 
 /**
- * @brief Configures the button GPIO (input + internal pull-up) and starts the
- *        debounce/gesture task (idempotent).
+ * @brief Configures both button GPIOs (input + internal pull-up) and starts
+ *        the debounce task (idempotent).
  *
- * @param pin GPIO number (active-low: button between the pin and GND).
+ * @param next_pin GPIO of the "next" button (active-low: button between the
+ *                 pin and GND).
+ * @param prev_pin GPIO of the "previous" button (active-low: button between
+ *                 the pin and GND).
  * @return ESP_OK on success.
  */
-esp_err_t button_init(uint8_t pin);
+esp_err_t button_init(uint8_t next_pin, uint8_t prev_pin);
 
 /**
- * @brief Non-blocking read of the next queued gesture.
+ * @brief Non-blocking read of the next queued event.
  *
- * @param[out] event Receives the gesture (only valid when true is returned).
+ * @param[out] event Receives the event (only valid when true is returned).
  * @return true if an event was available and has been written to `event`.
  */
 bool button_poll(button_event_t *event);
