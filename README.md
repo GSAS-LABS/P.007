@@ -120,6 +120,23 @@ the requested tickers, formatted for the display.
 ]
 ```
 
+### Error responses
+
+Every error returns the same shape — a single `detail` string — so the
+firmware can always read the message the same way:
+
+```json
+{
+  "detail": "message"
+}
+```
+
+| Status | Meaning | Example `detail` |
+|---|---|---|
+| `422` | Invalid or missing `symbols`/`range`. | `Field required`, `invalid ticker "XYZ"` |
+| `404` | A requested ticker has no quote or history. | `unknown ticker(s): "XYZ"` |
+| `502` | brapi.dev unreachable, rejected the request, or bad token. | `Failed to fetch stock data`, `Stock service auth failed` |
+
 > The firmware consumes this API via `GET {APP_API_BASE_URL}/stocks`; set
 > `APP_API_BASE_URL` in `ESP32-C6/.env`, e.g. `http://192.168.1.100:8000`.
 
