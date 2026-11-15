@@ -56,14 +56,15 @@
 #define APP_UPDATE_INTERVAL_MIN 5
 
 /* Stock tickers to display, comma-separated (no spaces), in display order. */
-#define APP_STOCK_SYMBOLS "PETR4,VALE3,ITUB4,MGLU3"
+#define APP_STOCK_SYMBOLS "PETR4,VALE3,ITUB4,MGLU3,BBAS3"
 
 /* Days of price history to request and plot (1..30, the API limit). */
 #define APP_HISTORY_DAYS 7
 
-/* Hard cap on the number of tickers the firmware can hold (>= the number of
- * symbols in APP_STOCK_SYMBOLS). */
-#define APP_STOCK_MAX 8
+/* Hard cap on the number of tickers the firmware can hold. Must be >= the
+ * number of symbols in APP_STOCK_SYMBOLS and <= the API free-plan limit
+ * (5 tickers per /stocks/free request). */
+#define APP_STOCK_MAX 5
 
 /* HTTP request timeout (ms) for the stock fetch. */
 #define APP_HTTP_TIMEOUT_MS 10000
