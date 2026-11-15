@@ -23,6 +23,7 @@
  * Keeping them as named constants makes the layout easy to tweak.
  * ------------------------------------------------------------------------- */
 #define DIVIDER_1_Y  16 /* line under the status bar               */
+#define HEADER_H     (DIVIDER_1_Y + 1) /* fixed header height (px) */
 #define TICKER_Y     23 /* ticker baseline (scale 1, bold)         */
 #define CHANGE_Y     23 /* change % baseline (scale 1)             */
 #define PRICE_Y      40 /* price baseline                          */
@@ -39,6 +40,18 @@
  * Internal state (private)
  * ------------------------------------------------------------------------- */
 static bool s_initialized = false;
+
+/* Horizontal slide transition tuning. */
+#define SLIDE_STEP_PX  4  /* pixels advanced per animation frame  */
+#define SLIDE_FRAME_MS 10 /* delay between frames (ms)            */
+#define FB_PAGES       (SH1107_HEIGHT / 8) /* framebuffer pages   */
+
+/* Off-screen buffers for the slide animation. The two source screens are
+ * snapshotted from the SH1107 framebuffer; the composed frame is written back
+ * with sh1107_restore() and flushed. */
+static uint8_t s_snap_a[SH1107_FB_SIZE];
+static uint8_t s_snap_b[SH1107_FB_SIZE];
+static uint8_t s_snap_out[SH1107_FB_SIZE];
 
 /* -------------------------------------------------------------------------
  * Icons (private, drawn with primitives)
@@ -104,6 +117,21 @@ static void draw_page_dots(int cx, int cy, uint8_t count, uint8_t active) {
             sh1107_circle(dx, cy, r, true);
         }
     }
+}
+
+/* Position indicator (private): with up to 3 actions draw one dot per action
+ * (the `active` one filled); with more, draw an "active+1/total" counter so
+ * the position stays unambiguous with only three dots of room. `cx` is the
+ * horizontal center of the indicator band. */
+static void draw_page_indicator(uint8_t total, uint8_t active, int cx) {
+    if (total <= 3) {
+        draw_page_dots(cx, 8, total, active);
+        return;
+    }
+
+    char buf[8];
+    snprintf(buf, sizeof(buf), "%u/%u", (unsigned)active + 1, (unsigned)total);
+    sh1107_text(cx - sh1107_text_width(buf, 1) / 2, 5, buf, true, 1);
 }
 
 /* Circular-arrow "refresh" icon (used to label the update interval). The ring
@@ -232,10 +260,11 @@ static void draw_boot(const char *name, const char *model, const char *version,
     sh1107_text_center(98, hint, true, 1);
 }
 
-static void draw_stock(const display_stock_data_t *d) {
+/* Fixed header: status bar + page indicator + divider. Kept static during the
+ * slide transition — only the body below the divider scrolls. */
+static void draw_header(const display_stock_data_t *d, uint8_t total,
+                        uint8_t active) {
     char buf[16];
-
-    sh1107_clear(false);
 
     /* Top status bar: update interval (left, with a refresh icon), signal
      * strength and last-update status (right). */
@@ -249,12 +278,22 @@ static void draw_stock(const display_stock_data_t *d) {
     }
     draw_signal(113, 3, d->wifi_connected, d->wifi_bars);
 
-    /* Page dots centered between the update time and the status icon. */
+    /* Position indicator centered between the update time and the status
+     * icon: dots (<= 3 actions) or a "n/N" counter (> 3 actions). */
     int time_w = sh1107_text_width(buf, 1);
-    int dots_cx = (18 + time_w + 97) / 2;
-    draw_page_dots(dots_cx, 8, 3, 0);
+    int indicator_cx = (18 + time_w + 97) / 2;
+    draw_page_indicator(total, active, indicator_cx);
 
+    /* Divider under the status bar (part of the fixed header). */
     sh1107_hline(0, SH1107_WIDTH - 1, DIVIDER_1_Y, true);
+}
+
+static void draw_stock(const display_stock_data_t *d, uint8_t total,
+                       uint8_t active) {
+    char buf[16];
+
+    sh1107_clear(false);
+    draw_header(d, total, active);
 
     /* Ticker (left, bold) + day change (right). */
     sh1107_text_bold(4, TICKER_Y, d->symbol ? d->symbol : "", true, 1);
@@ -286,6 +325,32 @@ static void draw_stock(const display_stock_data_t *d) {
     snprintf(buf, sizeof(buf), "%uD", (unsigned)d->history_days);
     sh1107_text(GRAPH_X + 4, GRAPH_Y + 3, buf, true, 1);
     draw_sparkline(d->price_history, d->history_days);
+}
+
+/* Composes one animation frame by shifting two page-major framebuffers
+ * horizontally. `offset` is in pixels; in this layout one column equals one
+ * byte per page, so a pixel shift is a byte shift. For `forward`, `from`
+ * slides out to the left while `to` slides in from the right; otherwise the
+ * motion is mirrored. The composed frame is written to `out`. */
+static void slide_frame(const uint8_t *from, const uint8_t *to, int offset,
+                        bool forward, uint8_t *out) {
+    const int w = SH1107_WIDTH; /* 128 columns/bytes per page */
+
+    for (int page = 0; page < FB_PAGES; page++) {
+        const uint8_t *pf = from + page * w;
+        const uint8_t *pt = to + page * w;
+        uint8_t *po = out + page * w;
+
+        for (int col = 0; col < w; col++) {
+            if (forward) {
+                po[col] = (col < w - offset) ? pf[col + offset]
+                                             : pt[col + offset - w];
+            } else {
+                po[col] = (col < offset) ? pt[col + w - offset]
+                                         : pf[col - offset];
+            }
+        }
+    }
 }
 
 /* -------------------------------------------------------------------------
@@ -322,13 +387,48 @@ esp_err_t display_render_boot(uint32_t hold_ms, const char *name,
     return ESP_OK;
 }
 
-esp_err_t display_render_stock(const display_stock_data_t *data) {
+esp_err_t display_render_stock(const display_stock_data_t *data, uint8_t total,
+                               uint8_t active) {
     ESP_RETURN_ON_FALSE(s_initialized, ESP_ERR_INVALID_STATE, TAG,
                         "not initialized");
-    if (data == NULL) {
+    if (data == NULL || total == 0 || active >= total) {
         return ESP_ERR_INVALID_ARG;
     }
-    draw_stock(data);
+    draw_stock(data, total, active);
     sh1107_flush();
+    return ESP_OK;
+}
+
+esp_err_t display_render_stock_transition(const display_stock_data_t *from,
+                                          uint8_t from_active,
+                                          const display_stock_data_t *to,
+                                          uint8_t to_active, uint8_t total,
+                                          bool forward) {
+    ESP_RETURN_ON_FALSE(s_initialized, ESP_ERR_INVALID_STATE, TAG,
+                        "not initialized");
+    if (from == NULL || to == NULL || total == 0 || from_active >= total ||
+        to_active >= total) {
+        return ESP_ERR_INVALID_ARG;
+    }
+
+    /* Capture both screens off-screen. */
+    draw_stock(from, total, from_active);
+    sh1107_snapshot(s_snap_a);
+    draw_stock(to, total, to_active);
+    sh1107_snapshot(s_snap_b);
+
+    /* Slide `from` out and `to` in, one step per frame. The fixed header is
+     * cleared and redrawn from the target screen each frame, so the status bar
+     * and divider stay put while only the body scrolls. */
+    for (int offset = 0; offset <= SH1107_WIDTH; offset += SLIDE_STEP_PX) {
+        slide_frame(s_snap_a, s_snap_b, offset, forward, s_snap_out);
+        sh1107_restore(s_snap_out);
+        sh1107_rect(0, 0, SH1107_WIDTH, HEADER_H, false);
+        draw_header(to, total, to_active);
+        sh1107_flush();
+        if (offset + SLIDE_STEP_PX <= SH1107_WIDTH) {
+            vTaskDelay(pdMS_TO_TICKS(SLIDE_FRAME_MS));
+        }
+    }
     return ESP_OK;
 }

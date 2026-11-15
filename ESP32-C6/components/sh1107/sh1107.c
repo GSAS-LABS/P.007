@@ -241,6 +241,14 @@ void sh1107_flush(void) {
     }
 }
 
+void sh1107_snapshot(uint8_t *dst) {
+    memcpy(dst, s_fb, sizeof(s_fb));
+}
+
+void sh1107_restore(const uint8_t *src) {
+    memcpy(s_fb, src, sizeof(s_fb));
+}
+
 void sh1107_pixel(int x, int y, bool on) {
     fb_pixel(x, y, on);
 }

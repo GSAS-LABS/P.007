@@ -75,8 +75,37 @@ esp_err_t display_render_boot(uint32_t hold_ms, const char *name,
 
 /**
  * @brief Renders the stock ticker screen with the given data.
+ *
+ * The top status bar shows the page indicator: `total` page dots (the `active`
+ * one filled) when `total` is 3 or less, or an "active/total" counter when
+ * there are more than 3 actions.
+ *
+ * @param data   Stock data to render (must not be NULL).
+ * @param total  Total number of actions (>= 1).
+ * @param active Current action index (0-based, < `total`).
  */
-esp_err_t display_render_stock(const display_stock_data_t *data);
+esp_err_t display_render_stock(const display_stock_data_t *data, uint8_t total,
+                               uint8_t active);
+
+/**
+ * @brief Animates a horizontal slide from one stock screen to another.
+ *
+ * The `from` screen slides out and the `to` screen slides in (left-to-right
+ * for `forward`, right-to-left otherwise), ending on `to`. Each screen is
+ * drawn with its own page indicator, so the indicator updates with the slide.
+ *
+ * @param from        Screen to slide out (must not be NULL).
+ * @param from_active Action index of `from`.
+ * @param to          Screen to slide in (must not be NULL).
+ * @param to_active   Action index of `to`.
+ * @param total       Total number of actions (>= 1).
+ * @param forward     true = advance (next), false = go back (previous).
+ */
+esp_err_t display_render_stock_transition(const display_stock_data_t *from,
+                                          uint8_t from_active,
+                                          const display_stock_data_t *to,
+                                          uint8_t to_active, uint8_t total,
+                                          bool forward);
 
 #ifdef __cplusplus
 }

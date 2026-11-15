@@ -31,6 +31,9 @@ extern "C" {
 #define SH1107_WIDTH  128 /**< Horizontal pixels (columns).            */
 #define SH1107_HEIGHT 128 /**< Vertical pixels (rows).                 */
 
+/** @brief Framebuffer size in bytes (1 bit/px, 8 rows per page). */
+#define SH1107_FB_SIZE (SH1107_WIDTH * SH1107_HEIGHT / 8)
+
 /**
  * @brief GPIO pin mapping for the SH1107 panel.
  *
@@ -73,6 +76,24 @@ void sh1107_clear(bool on);
  * @brief Sends the whole framebuffer to the panel, page by page.
  */
 void sh1107_flush(void);
+
+/**
+ * @brief Copies the framebuffer (SH1107_FB_SIZE bytes, page-major) to `dst`.
+ *
+ * Useful to capture a rendered screen off-screen (e.g. for a slide animation).
+ *
+ * @param dst Destination buffer of at least SH1107_FB_SIZE bytes.
+ */
+void sh1107_snapshot(uint8_t *dst);
+
+/**
+ * @brief Overwrites the framebuffer with a page-major image from `src`.
+ *
+ * The buffer is NOT pushed to the panel; call sh1107_flush() afterwards.
+ *
+ * @param src Source buffer of SH1107_FB_SIZE bytes.
+ */
+void sh1107_restore(const uint8_t *src);
 
 /* ------------------------------------------------------------------------- */
 /* Drawing primitives (all write to the internal framebuffer)                 */
