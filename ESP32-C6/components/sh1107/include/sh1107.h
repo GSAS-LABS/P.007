@@ -133,6 +133,12 @@ int sh1107_text_width(const char *str, int scale);
 void sh1107_text(int x, int y, const char *str, bool on, int scale);
 
 /**
+ * @brief Draws a string in "bold" (strokes twice as wide) with its top-left
+ *        corner at (x, y). Same width/advance as sh1107_text().
+ */
+void sh1107_text_bold(int x, int y, const char *str, bool on, int scale);
+
+/**
  * @brief Draws a string horizontally centered on the screen at row y.
  */
 void sh1107_text_center(int y, const char *str, bool on, int scale);

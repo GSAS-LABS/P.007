@@ -32,7 +32,8 @@
 
 #define SH1107_PAGES (SH1107_HEIGHT / 8) /* 16 pages of 8 rows each */
 
-#define SH1107_CONTRAST 0x80 /* 0x00..0xFF; 0x80 is the datasheet default */
+#define SH1107_CONTRAST 0x70 /* 0x00..0xFF; 0x80 = datasheet default, lowered
+                                a bit for a softer look */
 
 /* Orientation. If the picture looks MIRRORED left/right, flip SEG_REMAP
  * between 0xA1 and 0xA0. If it looks UPSIDE DOWN, flip COM_SCAN between 0xC8
@@ -138,7 +139,7 @@ static inline void fb_pixel(int x, int y, bool on) {
 /* -------------------------------------------------------------------------
  * Text (private)
  * ------------------------------------------------------------------------- */
-static void draw_char(int x, int y, char c, bool on, int scale) {
+static void draw_char(int x, int y, char c, bool on, int scale, bool bold) {
     if ((unsigned char)c < 0x20 || (unsigned char)c > 0x7E) {
         c = ' ';
     }
@@ -149,13 +150,31 @@ static void draw_char(int x, int y, char c, bool on, int scale) {
             if (!(bits & (1u << row))) {
                 continue;
             }
-            /* Scale each lit font pixel into a `scale` x `scale` block. */
+            /* Scale each lit font pixel into a `scale` x `scale` block; in
+             * bold mode the block is duplicated one `scale` step to the right
+             * so vertical strokes are twice as wide. */
             for (int dy = 0; dy < scale; dy++) {
                 for (int dx = 0; dx < scale; dx++) {
                     fb_pixel(x + col * scale + dx, y + row * scale + dy, on);
+                    if (bold) {
+                        fb_pixel(x + col * scale + dx + scale,
+                                 y + row * scale + dy, on);
+                    }
                 }
             }
         }
+    }
+}
+
+static void draw_text(int x, int y, const char *str, bool on, int scale,
+                      bool bold) {
+    while (*str) {
+        draw_char(x, y, *str, on, scale, bold);
+        /* Bold glyphs are one `scale` step wider (the extra stroke spills into
+         * the column to the right), so advance one extra step to keep the
+         * inter-character gap and prevent letters from touching. */
+        x += (SH1107_FONT_CHAR_W + 1) * scale + (bold ? scale : 0);
+        str++;
     }
 }
 
@@ -315,11 +334,11 @@ int sh1107_text_width(const char *str, int scale) {
 }
 
 void sh1107_text(int x, int y, const char *str, bool on, int scale) {
-    while (*str) {
-        draw_char(x, y, *str, on, scale);
-        x += (SH1107_FONT_CHAR_W + 1) * scale;
-        str++;
-    }
+    draw_text(x, y, str, on, scale, false);
+}
+
+void sh1107_text_bold(int x, int y, const char *str, bool on, int scale) {
+    draw_text(x, y, str, on, scale, true);
 }
 
 void sh1107_text_center(int y, const char *str, bool on, int scale) {

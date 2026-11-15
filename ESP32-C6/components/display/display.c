@@ -23,17 +23,17 @@
  * Keeping them as named constants makes the layout easy to tweak.
  * ------------------------------------------------------------------------- */
 #define DIVIDER_1_Y  16 /* line under the status bar               */
-#define TICKER_Y     22 /* ticker baseline (scale 2)               */
-#define CHANGE_Y     24 /* change % baseline (scale 1)             */
-#define PRICE_Y      40 /* price baseline                          */
+#define TICKER_Y     26 /* ticker baseline (scale 1, bold)         */
+#define CHANGE_Y     26 /* change % baseline (scale 1)             */
+#define PRICE_Y      43 /* price baseline                          */
 #define PRICE_SCALE   2 /* price text scale                        */
-#define CURRENCY_Y   45 /* currency baseline (scale 1)             */
-#define MAXMIN_Y     66 /* day high/low baseline (scale 1)         */
-#define DIVIDER_2_Y  82 /* line above the graph                    */
+#define CURRENCY_Y   46 /* currency baseline (scale 1)             */
+#define MAXMIN_Y     67 /* day high/low baseline (scale 1)         */
+#define DIVIDER_2_Y  87 /* line above the graph                    */
 #define GRAPH_X       4 /* graph box top-left                      */
-#define GRAPH_Y      86
+#define GRAPH_Y      91
 #define GRAPH_W     120
-#define GRAPH_H      34
+#define GRAPH_H      33
 
 /* -------------------------------------------------------------------------
  * Internal state (private)
@@ -44,13 +44,16 @@ static bool s_initialized = false;
  * Icons (private, drawn with primitives)
  * ------------------------------------------------------------------------- */
 static void draw_check(int x, int y, int s) {
-    /* Check mark: two 45-degree strokes (2px thick) meeting at the bottom
-     * vertex, so the two arms are symmetric about the diagonal. */
-    int vx = x + s / 2 - 2; /* bottom vertex */
-    int vy = y + s - 2;
+    /* Check mark: two 2px strokes meeting at the bottom vertex. The left leg
+     * (short arm) goes up-left and the right leg (long arm) up-right. All
+     * dimensions scale with `s`; the mark spans the full `s`x`s` box. */
+    int vx = x + s / 2 - 2;    /* bottom vertex */
+    int vy = y + s - 1;
+    int arm_short = s * 4 / 10;   /* left leg (slightly longer) */
+    int arm_long  = s * 7 / 10;   /* right leg */
     for (int t = 0; t < 2; t++) {
-        sh1107_line(vx + t, vy, vx - 4 + t, vy - 4, true); /* short arm */
-        sh1107_line(vx + t, vy, vx + 8 + t, vy - 8, true); /* long arm  */
+        sh1107_line(vx + t, vy, vx - arm_short + t, vy - arm_short, true);
+        sh1107_line(vx + t, vy, vx + arm_long + t, vy - arm_long, true);
     }
 }
 
@@ -65,7 +68,7 @@ static void draw_cross(int x, int y, int s) {
  * right and bottom-aligned. When disconnected nothing is drawn; otherwise the
  * `bars` (1..4) leftmost bars are filled. */
 static void draw_signal(int x, int y, bool connected, uint8_t bars) {
-    static const uint8_t heights[4] = {4, 7, 10, 13};
+    static const uint8_t heights[4] = {4, 6, 8, 10};
 
     if (!connected) {
         return;
@@ -73,13 +76,16 @@ static void draw_signal(int x, int y, bool connected, uint8_t bars) {
     if (bars > 4) {
         bars = 4;
     }
-    int base = y + 13; /* bottom edge of the tallest bar */
+    int base = y + 10; /* bottom edge of the tallest bar */
     for (uint8_t i = 0; i < bars; i++) {
         sh1107_rect(x + i * 3, base - heights[i], 2, heights[i], true);
     }
 }
 
-/* Circular-arrow "refresh" icon (used to label the update interval). */
+/* Circular-arrow "refresh" icon (used to label the update interval). The ring
+ * is broken at the top, so the arc has two open ends; the arrowhead originates
+ * from the LEFT open end and points clockwise (tangential to the ring), like a
+ * reload arrow. */
 static void draw_refresh(int x, int y, int s) {
     int cx = x + s / 2;
     int cy = y + s / 2;
@@ -88,10 +94,13 @@ static void draw_refresh(int x, int y, int s) {
     sh1107_circle(cx, cy, r, true);                   /* ring */
     sh1107_rect(cx - r, cy - r, 2 * r + 1, 2, false); /* gap at the top */
 
-    /* Arrowhead on the upper-left arc, tip pointing left (~140 deg counter-
-     * clockwise from a plain right-pointing arrow). */
-    sh1107_line(cx - r + 3, cy - r + 1, cx - r - 2, cy - r + 3, true);
-    sh1107_line(cx - r + 3, cy - r + 6, cx - r - 2, cy - r + 3, true);
+    /* Arrowhead: tip points up-right (clockwise); the two base points sit on
+     * the arc's left open end (one re-entering the gap), so the arrow grows
+     * out of the broken end of the ring. */
+    int tip_x = cx - r + 3;
+    int tip_y = cy - r - 1;
+    sh1107_line(cx - r + 2, cy - r + 2, tip_x, tip_y, true); /* base1 -> tip */
+    sh1107_line(cx - r,     cy - r,     tip_x, tip_y, true); /* base2 -> tip */
 }
 
 /* Symmetric isosceles triangle pointing up. */
@@ -208,33 +217,37 @@ static void draw_stock(const display_stock_data_t *d) {
      * strength and last-update status (right). */
     draw_refresh(4, 2, 12);
     snprintf(buf, sizeof(buf), "%um", (unsigned)d->update_interval_min);
-    sh1107_text(20, 4, buf, true, 1);
-    draw_signal(94, 2, d->wifi_connected, d->wifi_bars);
+    sh1107_text(20, 7, buf, true, 1);
     if (d->last_update_ok) {
-        draw_check(116, 2, 12);
+        draw_check(97, 6, 8);
     } else {
-        draw_cross(116, 2, 12);
+        draw_cross(97, 6, 8);
     }
+    draw_signal(113, 3, d->wifi_connected, d->wifi_bars);
     sh1107_hline(0, SH1107_WIDTH - 1, DIVIDER_1_Y, true);
 
-    /* Ticker (left) + day change (right). */
-    sh1107_text(4, TICKER_Y, d->symbol ? d->symbol : "", true, 2);
+    /* Ticker (left, bold) + day change (right). */
+    sh1107_text_bold(4, TICKER_Y, d->symbol ? d->symbol : "", true, 1);
     sh1107_text_right(SH1107_WIDTH - 4, CHANGE_Y,
                       d->change_pct ? d->change_pct : "", true, 1);
 
-    /* Current price + currency code. */
+    /* Current price (left-aligned with the ticker above) + currency code. */
     const char *price = d->price ? d->price : "--";
     sh1107_text(4, PRICE_Y, price, true, PRICE_SCALE);
     sh1107_text(4 + sh1107_text_width(price, PRICE_SCALE) + 6, CURRENCY_Y,
                 d->currency ? d->currency : "", true, 1);
 
-    /* Day high (left, triangle up) / day low (right, triangle down). The text
-     * is offset by one row so it is vertically centered with the 10px
-     * triangle (the 5x7 font is only 7px tall). */
+    /* Day high (left-aligned) / day low (right-aligned). The text is offset by
+     * one row so it is vertically centered with the 10px triangle (the 5x7
+     * font is only 7px tall). The low value's right edge lines up with the
+     * right margin, mirroring the left-aligned triangle for symmetry. */
     draw_triangle_up(4, MAXMIN_Y, 10);
     sh1107_text(17, MAXMIN_Y + 1, d->day_high ? d->day_high : "", true, 1);
-    draw_triangle_down(70, MAXMIN_Y, 10);
-    sh1107_text(83, MAXMIN_Y + 1, d->day_low ? d->day_low : "", true, 1);
+
+    const char *low = d->day_low ? d->day_low : "";
+    sh1107_text_right(SH1107_WIDTH - 4, MAXMIN_Y + 1, low, true, 1);
+    draw_triangle_down(SH1107_WIDTH - 4 - sh1107_text_width(low, 1) - 3 - 10,
+                       MAXMIN_Y, 10);
 
     sh1107_hline(0, SH1107_WIDTH - 1, DIVIDER_2_Y, true);
 
