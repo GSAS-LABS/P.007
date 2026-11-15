@@ -1,0 +1,16 @@
+### PlatformIO / ESP-IDF — build artifacts
+.pio/
+managed_components/
+build/
+
+# Generated sdkconfig (build artifact). Keep sdkconfig.defaults (source).
+sdkconfig
+sdkconfig.*
+!sdkconfig.defaults
+
+### Lock files
+*.lck
+
+### Secrets (never commit)
+.env
+main/secrets.h

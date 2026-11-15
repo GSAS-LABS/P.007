@@ -1,0 +1,20 @@
+# ---------------------------------------------------------------------
+# P.007 (GSAS-LABS) — overrides over the ESP-IDF defaults
+# ---------------------------------------------------------------------
+# Only options that DIFFER from the default belong here. The build merges
+# "IDF defaults + this file" and generates sdkconfig.<env>.
+# You can also edit these via: pio run -t menuconfig
+# ---------------------------------------------------------------------
+
+# --- Radio: not used by this project --------------------------------
+# BLE (NimBLE) and 802.15.4 (Thread/Zigbee) are unused, so they are
+# disabled explicitly to reclaim flash/RAM and drop SW coexistence.
+CONFIG_BT_ENABLED=n
+CONFIG_IEEE802154_ENABLED=n
+
+# --- Firmware size / debug -------------------------------------------
+CONFIG_COMPILER_OPTIMIZATION_SIZE=y
+CONFIG_LOG_DEFAULT_LEVEL_INFO=y
+
+# --- Flash size (Seeed XIAO ESP32-C6 has 4MB) ------------------------
+CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
