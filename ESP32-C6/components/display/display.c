@@ -92,18 +92,25 @@ static void draw_cross(int x, int y, int s) {
 }
 
 /* Signal-strength icon: 4 bars side by side, growing taller from left to
- * right and bottom-aligned. When disconnected nothing is drawn; otherwise the
- * `bars` (1..4) leftmost bars are filled. */
+ * right and bottom-aligned. When connected the `bars` (1..4) leftmost bars are
+ * filled. When disconnected a short row of three small dots is drawn instead,
+ * so a lost link stays visible without the icon silently disappearing. */
 static void draw_signal(int x, int y, bool connected, uint8_t bars) {
     static const uint8_t heights[4] = {2, 4, 7, 10};
 
-    if (!connected) {
-        return;
-    }
     if (bars > 4) {
         bars = 4;
     }
     int base = y + 10; /* bars are bottom-aligned; last row is base-1 */
+
+    if (!connected) {
+        /* "No signal": three 2x2 dots in a row (an ellipsis). */
+        for (uint8_t i = 0; i < 3; i++) {
+            sh1107_rect(x + 1 + i * 4, y + 4, 2, 2, true);
+        }
+        return;
+    }
+
     for (uint8_t i = 0; i < bars; i++) {
         sh1107_rect(x + i * 3, base - heights[i], 2, heights[i], true);
     }
