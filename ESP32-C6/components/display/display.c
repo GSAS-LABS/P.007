@@ -23,17 +23,17 @@
  * Keeping them as named constants makes the layout easy to tweak.
  * ------------------------------------------------------------------------- */
 #define DIVIDER_1_Y  16 /* line under the status bar               */
-#define TICKER_Y     26 /* ticker baseline (scale 1, bold)         */
-#define CHANGE_Y     26 /* change % baseline (scale 1)             */
-#define PRICE_Y      43 /* price baseline                          */
+#define TICKER_Y     23 /* ticker baseline (scale 1, bold)         */
+#define CHANGE_Y     23 /* change % baseline (scale 1)             */
+#define PRICE_Y      40 /* price baseline                          */
 #define PRICE_SCALE   2 /* price text scale                        */
-#define CURRENCY_Y   46 /* currency baseline (scale 1)             */
-#define MAXMIN_Y     67 /* day high/low baseline (scale 1)         */
-#define DIVIDER_2_Y  87 /* line above the graph                    */
+#define CURRENCY_Y   43 /* currency baseline (scale 1)             */
+#define MAXMIN_Y     64 /* day high/low baseline (scale 1)         */
+#define DIVIDER_2_Y  80 /* line above the graph                    */
 #define GRAPH_X       4 /* graph box top-left                      */
-#define GRAPH_Y      91
+#define GRAPH_Y      84
 #define GRAPH_W     120
-#define GRAPH_H      33
+#define GRAPH_H      41
 
 /* -------------------------------------------------------------------------
  * Internal state (private)
@@ -44,13 +44,13 @@ static bool s_initialized = false;
  * Icons (private, drawn with primitives)
  * ------------------------------------------------------------------------- */
 static void draw_check(int x, int y, int s) {
-    /* Check mark: two 2px strokes meeting at the bottom vertex. The left leg
-     * (short arm) goes up-left and the right leg (long arm) up-right. All
-     * dimensions scale with `s`; the mark spans the full `s`x`s` box. */
-    int vx = x + s / 2 - 2;    /* bottom vertex */
+    /* Check mark: two 2px strokes at 45° meeting at the bottom vertex, drawn
+     * with the same stroke style as draw_cross(). The left leg is a short tick
+     * and the right leg the long stroke, so it reads as a check (not a "V"). */
+    int vx = x + s / 2 - 2;      /* bottom vertex, just left of center */
     int vy = y + s - 1;
-    int arm_short = s * 4 / 10;   /* left leg (slightly longer) */
-    int arm_long  = s * 7 / 10;   /* right leg */
+    int arm_short = s * 4 / 10;  /* short left leg  */
+    int arm_long  = s * 8 / 10;  /* long right leg  */
     for (int t = 0; t < 2; t++) {
         sh1107_line(vx + t, vy, vx - arm_short + t, vy - arm_short, true);
         sh1107_line(vx + t, vy, vx + arm_long + t, vy - arm_long, true);
@@ -68,7 +68,7 @@ static void draw_cross(int x, int y, int s) {
  * right and bottom-aligned. When disconnected nothing is drawn; otherwise the
  * `bars` (1..4) leftmost bars are filled. */
 static void draw_signal(int x, int y, bool connected, uint8_t bars) {
-    static const uint8_t heights[4] = {4, 6, 8, 10};
+    static const uint8_t heights[4] = {2, 4, 7, 10};
 
     if (!connected) {
         return;
@@ -76,9 +76,33 @@ static void draw_signal(int x, int y, bool connected, uint8_t bars) {
     if (bars > 4) {
         bars = 4;
     }
-    int base = y + 10; /* bottom edge of the tallest bar */
+    int base = y + 10; /* bars are bottom-aligned; last row is base-1 */
     for (uint8_t i = 0; i < bars; i++) {
         sh1107_rect(x + i * 3, base - heights[i], 2, heights[i], true);
+    }
+}
+
+/* Page indicator (private): a row of `count` small circles used as a
+ * pagination hint. The `active` dot (0-based) is filled; the rest are
+ * outlined. `cx`/`cy` give the horizontal/vertical center of the whole row. */
+static void draw_page_dots(int cx, int cy, uint8_t count, uint8_t active) {
+    const int d = 5;   /* dot diameter (odd for a symmetric dot) */
+    const int r = d / 2;
+    const int gap = 4; /* horizontal gap between adjacent dots */
+
+    if (count == 0) {
+        return;
+    }
+    int total = (int)count * d + (int)(count - 1) * gap;
+    int x0 = cx - total / 2;
+
+    for (uint8_t i = 0; i < count; i++) {
+        int dx = x0 + r + (int)i * (d + gap);
+        if (i == active) {
+            sh1107_fill_circle(dx, cy, r, true);
+        } else {
+            sh1107_circle(dx, cy, r, true);
+        }
     }
 }
 
@@ -215,15 +239,21 @@ static void draw_stock(const display_stock_data_t *d) {
 
     /* Top status bar: update interval (left, with a refresh icon), signal
      * strength and last-update status (right). */
-    draw_refresh(4, 2, 12);
+    draw_refresh(4, 3, 10);
     snprintf(buf, sizeof(buf), "%um", (unsigned)d->update_interval_min);
-    sh1107_text(20, 7, buf, true, 1);
+    sh1107_text(18, 5, buf, true, 1);
     if (d->last_update_ok) {
-        draw_check(97, 6, 8);
+        draw_check(97, 4, 9);
     } else {
-        draw_cross(97, 6, 8);
+        draw_cross(97, 4, 9);
     }
     draw_signal(113, 3, d->wifi_connected, d->wifi_bars);
+
+    /* Page dots centered between the update time and the status icon. */
+    int time_w = sh1107_text_width(buf, 1);
+    int dots_cx = (18 + time_w + 97) / 2;
+    draw_page_dots(dots_cx, 8, 3, 0);
+
     sh1107_hline(0, SH1107_WIDTH - 1, DIVIDER_1_Y, true);
 
     /* Ticker (left, bold) + day change (right). */
