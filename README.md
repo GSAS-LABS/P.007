@@ -9,7 +9,7 @@
   <img src="https://img.shields.io/badge/Board-XIAO_ESP32C6-blue" alt="XIAO ESP32C6">
   <img src="https://img.shields.io/badge/FastAPI-0.141-009688?logo=fastapi&logoColor=white" alt="FastAPI">
   <img src="https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white" alt="Docker">
-  <img src="https://img.shields.io/badge/Status-Development-yellow" alt="Development">
+  <img src="https://img.shields.io/badge/Status-Ready-brightgreen" alt="Ready">
 </p>
 
 <p align="center">
@@ -343,9 +343,13 @@ firmware can always read the message the same way:
 
 # 📐 Schematic
 
-The KiCad project (root schematic + PCB) lives in
+The KiCad project (schematic) lives in
 [`P.007 - Schematic/`](<P.007 - Schematic/>), with the schematic in
 [`P.007 - Schematic/P.007 - Schematic.kicad_sch`](<P.007 - Schematic/P.007 - Schematic.kicad_sch>).
+
+<p align="center">
+  <img src="Images/schematic.png" alt="Schematic" width="400">
+</p>
 
 ## 📟 Display (1.5" OLED, SH1107)
 
@@ -360,8 +364,8 @@ line).
 | GND | GND |
 | D10 (GPIO18) | SDA / DIN (MOSI) |
 | D8  (GPIO19) | SLC / CLK (SCK) |
-| D2  (GPIO2)  | CS |
 | D3  (GPIO21) | DC |
+| D2  (GPIO2)  | CS |
 | D1  (GPIO1)  | RST |
 
 > MISO is not used — the panel is write-only. Pins are configurable in
@@ -376,18 +380,9 @@ between its pin and GND and read with the internal pull-up.
 |---|---|
 | D5 (GPIO23) | Next (advance) — one terminal |
 | D4 (GPIO22) | Previous (go back) — one terminal |
-| GND | Other terminal (shared by both) |
 
 > The button pins are configurable via `BUTTON_NEXT_PIN` / `BUTTON_PREV_PIN` in
 > [`ESP32-C6/main/app_config.h`](ESP32-C6/main/app_config.h).
-
-## 🧾 PCB BOM
-
-<!-- TODO: add the P.007 bill of materials once the board is finalized -->
-
-## 📏 KiCad PCB Configuration
-
-<!-- TODO: add the P.007 PCB dimensions, track widths and via configuration -->
 
 ---
 
