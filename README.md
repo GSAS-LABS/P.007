@@ -32,7 +32,9 @@
 
 # 📈 OLED Stock Ticker
 
-<!-- TODO: add a photo of the assembled hardware -->
+<p align="center">
+  <img src="Images/schematic.png" alt="Schematic" width="800">
+</p>
 
 P.007 is a compact, desk-friendly stock ticker built around the Seeed XIAO
 ESP32-C6.
@@ -348,7 +350,7 @@ The KiCad project (schematic) lives in
 [`P.007 - Schematic/P.007 - Schematic.kicad_sch`](<P.007 - Schematic/P.007 - Schematic.kicad_sch>).
 
 <p align="center">
-  <img src="Images/schematic.png" alt="Schematic" width="400">
+  <img src="Images/schematic.png" alt="Schematic" width="800">
 </p>
 
 ## 📟 Display (1.5" OLED, SH1107)
