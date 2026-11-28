@@ -33,7 +33,11 @@
 # 📈 OLED Stock Ticker
 
 <p align="center">
-  <img src="Images/schematic.png" alt="Schematic" width="800">
+  <img src="Images/display_1.png" alt="Init Display" width="250">
+  &nbsp;&nbsp;&nbsp;
+  <img src="Images/display_2.png" alt="Wifi Display" width="250">
+  &nbsp;&nbsp;&nbsp;
+  <img src="Images/display_3.png" alt="Stock Display" width="250">
 </p>
 
 P.007 is a compact, desk-friendly stock ticker built around the Seeed XIAO
