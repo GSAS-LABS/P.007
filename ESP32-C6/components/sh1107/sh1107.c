@@ -106,7 +106,7 @@ static void sh1107_init_seq(void) {
     sh1107_cmd(CMD_MULTIPLEX);  sh1107_cmd(0x7F); /* 128 MUX (full 128 rows) */
     sh1107_cmd(CMD_DISPOFFSET); sh1107_cmd(0x00); /* display offset = 0 */
     sh1107_cmd(CMD_STARTLINE);  sh1107_cmd(0x00); /* start line = 0 */
-    sh1107_cmd(CMD_DCDC);       sh1107_cmd(0x8A); /* internal DC-DC ON */
+    sh1107_cmd(CMD_DCDC);       sh1107_cmd(0x8A); /* internal DC-DC OFF */
     sh1107_cmd(SH1107_SEG_REMAP);                 /* left/right orientation */
     sh1107_cmd(SH1107_COM_SCAN);                  /* top/bottom orientation */
     sh1107_cmd(CMD_SETCOMPINS); sh1107_cmd(0x12); /* 128x128 COM pins */
