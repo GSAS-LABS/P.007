@@ -35,18 +35,19 @@ extern "C" {
 #define SH1107_FB_SIZE (SH1107_WIDTH * SH1107_HEIGHT / 8)
 
 /**
- * @brief GPIO pin mapping for the SH1107 panel.
+ * @brief Configuration for the SH1107 panel.
  *
  * The SH1107 uses a 4-wire SPI interface with a manual data/command (DC)
  * line and an active-low reset. There is no busy line.
  */
 typedef struct {
-    uint8_t mosi; /**< SPI MOSI / DIN. */
-    uint8_t clk;  /**< SPI SCK  / CLK. */
-    uint8_t cs;   /**< Chip select.    */
-    uint8_t dc;   /**< Data/command.   */
-    uint8_t rst;  /**< Reset (active low). */
-} sh1107_pins_t;
+    uint8_t mosi;     /**< SPI MOSI / DIN. */
+    uint8_t clk;      /**< SPI SCK  / CLK. */
+    uint8_t cs;       /**< Chip select.    */
+    uint8_t dc;       /**< Data/command.   */
+    uint8_t rst;      /**< Reset (active low). */
+    uint8_t contrast; /**< Contrast/brightness (0x00..0xFF, 0x80 = default). */
+} sh1107_config_t;
 
 /* ------------------------------------------------------------------------- */
 /* Lifecycle                                                                  */
@@ -58,10 +59,10 @@ typedef struct {
  * On success the screen is cleared and flushed, so the panel does not show
  * random content after a power-on.
  *
- * @param pins Pin mapping (must not be NULL).
+ * @param config Panel configuration (must not be NULL).
  * @return ESP_OK on success.
  */
-esp_err_t sh1107_init(const sh1107_pins_t *pins);
+esp_err_t sh1107_init(const sh1107_config_t *config);
 
 /**
  * @brief Fills the framebuffer with a single value.

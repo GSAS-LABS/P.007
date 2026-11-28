@@ -357,18 +357,19 @@ static void refresh_wifi_status(void) {
  * ------------------------------------------------------------------------- */
 
 void app_main(void) {
-    const sh1107_pins_t pins = {
-        .mosi = DISPLAY_PIN_MOSI,
-        .clk  = DISPLAY_PIN_CLK,
-        .cs   = DISPLAY_PIN_CS,
-        .dc   = DISPLAY_PIN_DC,
-        .rst  = DISPLAY_PIN_RST,
+    const sh1107_config_t config = {
+        .mosi     = DISPLAY_PIN_MOSI,
+        .clk      = DISPLAY_PIN_CLK,
+        .cs       = DISPLAY_PIN_CS,
+        .dc       = DISPLAY_PIN_DC,
+        .rst      = DISPLAY_PIN_RST,
+        .contrast = DISPLAY_CONTRAST,
     };
 
     system_init();
 
     ESP_LOGI(TAG, "Initializing display...");
-    ESP_ERROR_CHECK(display_init(&pins));
+    ESP_ERROR_CHECK(display_init(&config));
 
     ESP_LOGI(TAG, "Initializing button...");
     ESP_ERROR_CHECK(button_init(BUTTON_NEXT_PIN, BUTTON_PREV_PIN));

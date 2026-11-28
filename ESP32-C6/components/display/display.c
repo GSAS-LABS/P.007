@@ -481,14 +481,14 @@ static void slide_frame(const uint8_t *from, const uint8_t *to, int offset,
 /* -------------------------------------------------------------------------
  * Public API
  * ------------------------------------------------------------------------- */
-esp_err_t display_init(const sh1107_pins_t *pins) {
+esp_err_t display_init(const sh1107_config_t *config) {
     if (s_initialized) {
         return ESP_OK;
     }
-    if (pins == NULL) {
+    if (config == NULL) {
         return ESP_ERR_INVALID_ARG;
     }
-    ESP_RETURN_ON_ERROR(sh1107_init(pins), TAG, "sh1107_init failed");
+    ESP_RETURN_ON_ERROR(sh1107_init(config), TAG, "sh1107_init failed");
     s_initialized = true;
     return ESP_OK;
 }

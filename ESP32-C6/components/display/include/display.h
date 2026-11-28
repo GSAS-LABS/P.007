@@ -50,10 +50,10 @@ typedef struct {
 /**
  * @brief Initializes the underlying SH1107 driver (idempotent).
  *
- * @param pins Pin mapping (must not be NULL).
+ * @param config Panel configuration (must not be NULL).
  * @return ESP_OK on success.
  */
-esp_err_t display_init(const sh1107_pins_t *pins);
+esp_err_t display_init(const sh1107_config_t *config);
 
 /**
  * @brief Clears the screen (all pixels off).

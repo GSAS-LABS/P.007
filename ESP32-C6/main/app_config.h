@@ -77,12 +77,16 @@
 #define APP_RETRY_DELAY_MS 30000
 
 /* Display (1.5" OLED 128x128, SH1107, SPI) — XIAO ESP32C6 mapping.
- * OLED VCC->3V3, GND->GND, CLK->D8, DIN->D10, RES->D1, DC->D2, CS->D3. */
-#define DISPLAY_PIN_MOSI 18 /* D10 */
-#define DISPLAY_PIN_CLK  19 /* D8  */
-#define DISPLAY_PIN_CS   21 /* D3  */
-#define DISPLAY_PIN_DC   2  /* D2  */
+ * OLED VCC->3V3, GND->GND, SDA(MOSI)->D10, SLC(SCK)->D8, RST->D1, DC->D3, CS->D2. */
+#define DISPLAY_PIN_MOSI 18 /* D10 - SDA (MOSI) */
+#define DISPLAY_PIN_CLK  19 /* D8  - SLC (SCK)  */
+#define DISPLAY_PIN_DC   21 /* D3  */
+#define DISPLAY_PIN_CS   2  /* D2  */
 #define DISPLAY_PIN_RST  1  /* D1  */
+
+/* SH1107 contrast (brightness) — 0x00..0xFF, higher = brighter.
+ * Reference values: 0x40 = low · 0x80 = default (datasheet) · 0xC0 = high. */
+#define DISPLAY_CONTRAST 0x80 /* default (datasheet) */
 
 /* How long the boot screen stays visible (ms). */
 #define DISPLAY_BOOT_MS 3000
@@ -91,4 +95,4 @@
  * the pin and GND, active-low, read with the internal pull-up. NEXT advances
  * to the next ticker, PREVIOUS goes back to the previous one. */
 #define BUTTON_NEXT_PIN 23 /* D5 / GPIO23 */
-#define BUTTON_PREV_PIN 16 /* D6 / GPIO16 */
+#define BUTTON_PREV_PIN 22 /* D4 / GPIO22 */

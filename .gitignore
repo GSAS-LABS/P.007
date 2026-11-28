@@ -1,6 +1,7 @@
 ### macOS
 # Finder metadata
 .DS_Store
+*.lck
 
 ### Editor / IDE
 .history/

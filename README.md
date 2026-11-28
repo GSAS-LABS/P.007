@@ -188,6 +188,7 @@ Non-secret, application-level constants live in
 | `APP_RETRY_DELAY_MS` | Delay between retries (ms). |
 | `DISPLAY_PIN_*` | GPIO mapping for the OLED panel. |
 | `DISPLAY_BOOT_MS` | How long the boot screen stays visible (ms). |
+| `DISPLAY_CONTRAST` | OLED contrast/brightness (0x00–0xFF, 0x80 = default). |
 | `BUTTON_NEXT_PIN` | GPIO of the "next" button. |
 | `BUTTON_PREV_PIN` | GPIO of the "previous" button. |
 
@@ -342,7 +343,9 @@ firmware can always read the message the same way:
 
 # 📐 Schematic
 
-<!-- TODO: add the schematic / circuit drawing -->
+The KiCad project (root schematic + PCB) lives in
+[`P.007 - Schematic/`](<P.007 - Schematic/>), with the schematic in
+[`P.007 - Schematic/P.007 - Schematic.kicad_sch`](<P.007 - Schematic/P.007 - Schematic.kicad_sch>).
 
 ## 📟 Display (1.5" OLED, SH1107)
 
@@ -355,10 +358,10 @@ line).
 |---|---|
 | 3V3 | VCC |
 | GND | GND |
-| D10 (GPIO18) | DIN (MOSI) |
-| D8  (GPIO19) | CLK (SCK) |
-| D3  (GPIO21) | CS |
-| D2  (GPIO2)  | DC |
+| D10 (GPIO18) | SDA / DIN (MOSI) |
+| D8  (GPIO19) | SLC / CLK (SCK) |
+| D2  (GPIO2)  | CS |
+| D3  (GPIO21) | DC |
 | D1  (GPIO1)  | RST |
 
 > MISO is not used — the panel is write-only. Pins are configurable in
@@ -372,7 +375,7 @@ between its pin and GND and read with the internal pull-up.
 | XIAO ESP32C6 | Button |
 |---|---|
 | D5 (GPIO23) | Next (advance) — one terminal |
-| D6 (GPIO16) | Previous (go back) — one terminal |
+| D4 (GPIO22) | Previous (go back) — one terminal |
 | GND | Other terminal (shared by both) |
 
 > The button pins are configurable via `BUTTON_NEXT_PIN` / `BUTTON_PREV_PIN` in

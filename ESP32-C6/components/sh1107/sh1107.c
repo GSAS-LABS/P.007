@@ -32,9 +32,6 @@
 
 #define SH1107_PAGES (SH1107_HEIGHT / 8) /* 16 pages of 8 rows each */
 
-#define SH1107_CONTRAST 0x70 /* 0x00..0xFF; 0x80 = datasheet default, lowered
-                                a bit for a softer look */
-
 /* Orientation. If the picture looks MIRRORED left/right, flip SEG_REMAP
  * between 0xA1 and 0xA0. If it looks UPSIDE DOWN, flip COM_SCAN between 0xC8
  * and 0xC0. To rotate 180 degrees (upside down + mirrored), flip BOTH. */
@@ -63,7 +60,7 @@
  * Internal state (private)
  * ------------------------------------------------------------------------- */
 static spi_device_handle_t s_spi = NULL;
-static sh1107_pins_t     s_pins;
+static sh1107_config_t  s_config;
 static bool              s_initialized = false;
 
 static uint8_t s_fb[SH1107_WIDTH * SH1107_PAGES]; /* 128 * 16 = 2048 bytes */
@@ -72,7 +69,7 @@ static uint8_t s_fb[SH1107_WIDTH * SH1107_PAGES]; /* 128 * 16 = 2048 bytes */
  * Low-level SPI helpers (private)
  * ------------------------------------------------------------------------- */
 static void sh1107_cmd(uint8_t cmd) {
-    gpio_set_level(s_pins.dc, 0); /* D/C# low  -> command */
+    gpio_set_level(s_config.dc, 0); /* D/C# low  -> command */
     spi_transaction_t t = {
         .length    = 8,
         .tx_buffer = &cmd,
@@ -81,7 +78,7 @@ static void sh1107_cmd(uint8_t cmd) {
 }
 
 static void sh1107_data(const uint8_t *data, size_t len) {
-    gpio_set_level(s_pins.dc, 1); /* D/C# high -> data */
+    gpio_set_level(s_config.dc, 1); /* D/C# high -> data */
     spi_transaction_t t = {
         .length    = len * 8,
         .tx_buffer = data,
@@ -93,9 +90,9 @@ static void sh1107_data(const uint8_t *data, size_t len) {
  * Initialization (private)
  * ------------------------------------------------------------------------- */
 static void sh1107_reset(void) {
-    gpio_set_level(s_pins.rst, 0);
+    gpio_set_level(s_config.rst, 0);
     vTaskDelay(pdMS_TO_TICKS(20)); /* hold RES low > 10us */
-    gpio_set_level(s_pins.rst, 1);
+    gpio_set_level(s_config.rst, 1);
     vTaskDelay(pdMS_TO_TICKS(100)); /* datasheet: wait 100ms */
 }
 
@@ -113,7 +110,7 @@ static void sh1107_init_seq(void) {
     sh1107_cmd(SH1107_SEG_REMAP);                 /* left/right orientation */
     sh1107_cmd(SH1107_COM_SCAN);                  /* top/bottom orientation */
     sh1107_cmd(CMD_SETCOMPINS); sh1107_cmd(0x12); /* 128x128 COM pins */
-    sh1107_cmd(CMD_CONTRAST);   sh1107_cmd(SH1107_CONTRAST);
+    sh1107_cmd(CMD_CONTRAST);   sh1107_cmd(s_config.contrast);
     sh1107_cmd(CMD_PRECHARGE);  sh1107_cmd(0x22);
     sh1107_cmd(CMD_VCOMDETECT); sh1107_cmd(0x35);
     sh1107_cmd(CMD_ALLON_RESUME);                 /* show RAM, not "all on" */
@@ -181,20 +178,20 @@ static void draw_text(int x, int y, const char *str, bool on, int scale,
 /* -------------------------------------------------------------------------
  * Public API
  * ------------------------------------------------------------------------- */
-esp_err_t sh1107_init(const sh1107_pins_t *pins) {
+esp_err_t sh1107_init(const sh1107_config_t *config) {
     if (s_initialized) {
         return ESP_OK;
     }
-    if (pins == NULL) {
+    if (config == NULL) {
         return ESP_ERR_INVALID_ARG;
     }
-    s_pins = *pins;
+    s_config = *config;
 
     /* SPI bus: MOSI / CLK, no MISO, hardware CS on the `cs` pin. */
     spi_bus_config_t bus = {
-        .mosi_io_num     = s_pins.mosi,
+        .mosi_io_num     = s_config.mosi,
         .miso_io_num     = -1,
-        .sclk_io_num     = s_pins.clk,
+        .sclk_io_num     = s_config.clk,
         .quadwp_io_num   = -1,
         .quadhd_io_num   = -1,
         .max_transfer_sz = SH1107_WIDTH * SH1107_PAGES + 16,
@@ -205,7 +202,7 @@ esp_err_t sh1107_init(const sh1107_pins_t *pins) {
     spi_device_interface_config_t dev = {
         .clock_speed_hz = SPI_CLK_HZ,
         .mode           = 0, /* SH1107 uses SPI mode 0 */
-        .spics_io_num   = s_pins.cs,
+        .spics_io_num   = s_config.cs,
         .queue_size     = 1,
     };
     ESP_RETURN_ON_ERROR(spi_bus_add_device(SPI_HOST_ID, &dev, &s_spi),
@@ -213,7 +210,7 @@ esp_err_t sh1107_init(const sh1107_pins_t *pins) {
 
     /* DC and RST are plain GPIO outputs. */
     gpio_config_t io = {
-        .pin_bit_mask = (1ULL << s_pins.dc) | (1ULL << s_pins.rst),
+        .pin_bit_mask = (1ULL << s_config.dc) | (1ULL << s_config.rst),
         .mode         = GPIO_MODE_OUTPUT,
         .pull_up_en   = GPIO_PULLUP_DISABLE,
         .pull_down_en = GPIO_PULLDOWN_DISABLE,
